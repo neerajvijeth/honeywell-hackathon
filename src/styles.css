@@ -45,40 +45,40 @@
 
 :root {
   --radius: 0.5rem;
-  --background: oklch(0.16 0.02 250);
-  --foreground: oklch(0.96 0.01 250);
-  --panel: oklch(0.20 0.02 250);
-  --panel-2: oklch(0.235 0.022 250);
-  --card: oklch(0.20 0.02 250);
-  --card-foreground: oklch(0.96 0.01 250);
-  --popover: oklch(0.22 0.02 250);
-  --popover-foreground: oklch(0.96 0.01 250);
-  --primary: oklch(0.72 0.16 220);
-  --primary-foreground: oklch(0.12 0.02 250);
-  --secondary: oklch(0.28 0.02 250);
-  --secondary-foreground: oklch(0.96 0.01 250);
-  --muted: oklch(0.26 0.02 250);
-  --muted-foreground: oklch(0.70 0.02 250);
-  --accent: oklch(0.30 0.03 220);
-  --accent-foreground: oklch(0.96 0.01 250);
-  --destructive: oklch(0.62 0.22 25);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.30 0.02 250);
-  --input: oklch(0.28 0.02 250);
-  --ring: oklch(0.72 0.16 220);
-  --grid-line: oklch(0.30 0.02 250);
+  --background: oklch(0.985 0.003 250);
+  --foreground: oklch(0.22 0.03 250);
+  --panel: oklch(1 0 0);
+  --panel-2: oklch(0.975 0.006 250);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.03 250);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.03 250);
+  --primary: oklch(0.52 0.16 240);
+  --primary-foreground: oklch(0.99 0.003 250);
+  --secondary: oklch(0.955 0.008 250);
+  --secondary-foreground: oklch(0.25 0.03 250);
+  --muted: oklch(0.955 0.008 250);
+  --muted-foreground: oklch(0.48 0.02 250);
+  --accent: oklch(0.94 0.02 235);
+  --accent-foreground: oklch(0.25 0.03 250);
+  --destructive: oklch(0.58 0.22 27);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.90 0.01 250);
+  --input: oklch(0.92 0.01 250);
+  --ring: oklch(0.52 0.16 240);
+  --grid-line: oklch(0.88 0.01 250);
 
   /* semantic */
-  --ok: oklch(0.75 0.17 150);
-  --warn: oklch(0.80 0.16 80);
-  --danger: oklch(0.65 0.23 27);
-  --ai: oklch(0.72 0.17 235);
+  --ok: oklch(0.55 0.16 150);
+  --warn: oklch(0.65 0.16 70);
+  --danger: oklch(0.58 0.22 27);
+  --ai: oklch(0.52 0.18 240);
 
   /* agents */
-  --energy: oklch(0.75 0.17 55);   /* orange */
-  --comfort: oklch(0.72 0.17 235); /* blue */
-  --carbon: oklch(0.75 0.17 150);  /* green */
-  --supervisor: oklch(0.92 0.01 250);
+  --energy: oklch(0.60 0.18 45);
+  --comfort: oklch(0.52 0.18 240);
+  --carbon: oklch(0.55 0.16 150);
+  --supervisor: oklch(0.30 0.02 250);
 }
 
 @layer base {

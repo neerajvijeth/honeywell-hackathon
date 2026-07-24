@@ -95,8 +95,8 @@
 
 @utility grid-bg {
   background-image:
-    linear-gradient(to right, oklch(0.30 0.02 250 / 0.25) 1px, transparent 1px),
-    linear-gradient(to bottom, oklch(0.30 0.02 250 / 0.25) 1px, transparent 1px);
+    linear-gradient(to right, oklch(0.75 0.01 250 / 0.35) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.75 0.01 250 / 0.35) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 

@@ -335,7 +335,7 @@ export function injectFault(zoneId: number) {
     {
       id: `f-fault-${Date.now()}`,
       t: Date.now(),
-      source: "Safety Validator",
+      source: "Safety Validator" as AgentSource,
       message: `SENSOR FAULT Zone ${zoneId} — engaging fallback control profile`,
       rejected: true,
     },
@@ -350,7 +350,7 @@ export function injectFault(zoneId: number) {
       {
         id: `f-fault-clear-${Date.now()}`,
         t: Date.now(),
-        source: "Supervisor",
+        source: "Supervisor" as AgentSource,
         message: `Zone ${zoneId} sensor recovered — resuming normal control`,
       },
       ...store.feed,

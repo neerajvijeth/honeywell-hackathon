@@ -20,7 +20,7 @@ function Card({ label, value, unit, spark, icon: Icon, tone = "ai" }: {
         <span className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</span>
         <Icon className="h-3.5 w-3.5" style={{ color }} />
       </div>
-      <div className={`mono mt-2 text-2xl font-light transition-colors ${flash ? "tick-flash" : ""}`}>
+      <div className={`mono mt-2 truncate text-2xl font-light transition-colors ${flash ? "tick-flash" : ""}`}>
         {value}
         {unit && <span className="ml-1 text-xs text-muted-foreground">{unit}</span>}
       </div>
@@ -46,7 +46,7 @@ export function MetricsSummary() {
         <Card label="Carbon Reduced" value={m.carbonReducedKg.toFixed(1)} unit="kg" spark={m.spark.map((v) => v * 0.4)} icon={Leaf} tone="carbon" />
         <Card label="Autonomous Decisions" value={m.autonomousDecisions.toString()} spark={m.spark.map((v) => v * 1.2)} icon={Cpu} tone="ai" />
         <Card label="Human Overrides" value={m.humanOverrides.toString()} spark={m.spark.map(() => 2)} icon={UserCog} tone="warn" />
-        <Card label="Avg Response" value={m.avgResponseMs.toString()} unit="ms" spark={m.spark.map((v) => v * 4 + 100)} icon={Timer} tone="energy" />
+        <Card label="Avg Response" value={m.avgResponseMs.toFixed(0)} unit="ms" spark={m.spark.map((v) => v * 4 + 100)} icon={Timer} tone="energy" />
       </div>
     </section>
   );

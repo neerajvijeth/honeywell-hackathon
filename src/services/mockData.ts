@@ -1,5 +1,11 @@
-// Central mock-data service. Swap this file to wire real WebSocket/REST later.
+// Real-data service: talks to the AEGIS FastAPI backend over REST (initial
+// load + actions) and WebSocket (live zone/feed/metrics/near-miss/alert
+// updates). Exported types/functions are unchanged from the mock version
+// this replaced, so no component needed to change.
 import { useEffect, useState, useSyncExternalStore } from "react";
+
+const API_BASE = "http://localhost:8000";
+const WS_URL = "ws://localhost:8000/ws/live";
 
 export type ZoneType =
   | "Perimeter Office"
@@ -16,20 +22,30 @@ export interface Zone {
   id: number;
   name: string;
   type: ZoneType;
-  temp: number;          // °C
-  humidity: number;      // %
-  occupancy: number;     // %
+  temp: number; // °C
+  humidity: number; // %
+  occupancy: number; // %
   hvac: HvacStatus;
-  pmv: number;           // -2..+2
-  co2: number;           // ppm
+  pmv: number; // -2..+2
+  co2: number; // ppm
   fault: boolean;
   history: { t: number; temp: number; energy: number }[];
+  aiEnabled: boolean; // false = zone forced to rule-based control, LLM never consulted
+}
+
+export interface ZoneSavings {
+  zoneId: number;
+  totalDecisions: number;
+  aiDecisions: number;
+  ruleBasedDecisions: number;
+  totalKwhSaved: number;
+  energySavedPct: number;
 }
 
 export interface Metrics {
   kwhSavedToday: number;
-  costSaved: number;   // ₹
-  co2Avoided: number;  // kg
+  costSaved: number; // ₹
+  co2Avoided: number; // kg
   energySavedPct: number;
   comfortScorePct: number;
   carbonReducedKg: number;
@@ -40,11 +56,7 @@ export interface Metrics {
 }
 
 export type AgentSource =
-  | "Energy Agent"
-  | "Comfort Agent"
-  | "Carbon Agent"
-  | "Supervisor"
-  | "Safety Validator";
+  "Energy Agent" | "Comfort Agent" | "Carbon Agent" | "Supervisor" | "Safety Validator";
 
 export interface FeedLine {
   id: string;
@@ -52,6 +64,49 @@ export interface FeedLine {
   source: AgentSource;
   message: string;
   rejected?: boolean;
+  zoneId?: number;
+}
+
+export type RouteLabel = "llm" | "deterministic" | "repeat_hold" | "";
+
+// Raw agent identity as returned by the backend's AgentProposal schema —
+// distinct from the frontend's `AgentSource` (which has a display-friendly
+// space, e.g. "Energy Agent") used elsewhere in the app.
+export type RawAgentId = "EnergyAgent" | "ComfortAgent" | "CarbonAgent";
+
+export interface AgentProposalDetail {
+  agent: RawAgentId;
+  proposedAction: string;
+  magnitude: number;
+  reasoning: string;
+  estimatedEnergyDeltaKwh: number;
+  estimatedComfortDelta: number;
+  estimatedCarbonDelta: number;
+  confidence: number;
+}
+
+export interface CarbonForecastPoint {
+  t: number;
+  carbonGPerKwh: number;
+}
+
+export interface ZoneFeaturesDetail {
+  zoneId: number;
+  zoneType: string;
+  pmv: number;
+  coolingDemandFrac: number;
+  occupancyNowPct: number;
+  occupancyForecast30MinPct: number;
+  energyIntensityWhPerM2: number;
+  setpointC: number;
+  tempC: number;
+  co2Ppm: number;
+  outdoorTempC: number;
+  gridCarbonNowGPerKwh: number;
+  carbonForecast3H: CarbonForecastPoint[];
+  minutesToNextBooking: number | null;
+  memoryHint: string;
+  learnedComfortOffset: number;
 }
 
 export interface Decision {
@@ -70,6 +125,26 @@ export interface Decision {
   missedSavingsKwh?: number;
   baseline: { setpoint: number; energy: number; pmv: number; carbon: number }[];
   actual: { setpoint: number; energy: number; pmv: number; carbon: number }[];
+  // Step 13 routing transparency — present on decisions fetched via the
+  // detail endpoint (both historical loadFullDecisions and the live WS feed).
+  agentProposals?: AgentProposalDetail[];
+  route?: RouteLabel;
+  routeReason?: string;
+  significance?: number | null;
+  deterministicProposals?: AgentProposalDetail[];
+  zoneFeatures?: ZoneFeaturesDetail | null;
+  // Supervisor's per-proposal weighted score — only populated for the real
+  // LLM route (the deterministic/tier1 paths don't build a scored-candidate
+  // list), so this is often empty even on a fully "transparent" decision.
+  candidateScores?: { agent: RawAgentId; score: number }[];
+}
+
+export interface DailySavings {
+  date: string; // simulated calendar date, ISO (YYYY-MM-DD)
+  kwhSaved: number;
+  costSaved: number;
+  co2Avoided: number;
+  decisions: number;
 }
 
 export interface NearMiss {
@@ -88,142 +163,91 @@ export interface ChatMessage {
   t: number;
 }
 
+// Field names match ConfigPanel.tsx's existing local SAFETY_LIMITS shape
+// exactly (type/tMin/tMax/hMin/hMax/co2/cycle) so that component only needs
+// its hardcoded array swapped for a store read — nothing else about it changes.
+interface SafetyLimitRow {
+  type: string;
+  tMin: number;
+  tMax: number;
+  hMin: number;
+  hMax: number;
+  co2: number;
+  cycle: number;
+}
+
 // ---------------- Store ----------------
-
-const ZONE_DEFS: Pick<Zone, "id" | "name" | "type">[] = [
-  { id: 1, name: "Zone 1 · Perimeter Office", type: "Perimeter Office" },
-  { id: 2, name: "Zone 2 · Perimeter Office", type: "Perimeter Office" },
-  { id: 3, name: "Zone 3 · Conference Room", type: "Conference Room" },
-  { id: 4, name: "Zone 4 · Open Floor / Core", type: "Open Floor / Core" },
-  { id: 5, name: "Zone 5 · Reception / Lobby", type: "Reception / Lobby" },
-  { id: 6, name: "Zone 6 · Server / Equipment", type: "Server / Equipment Room" },
-  { id: 7, name: "Zone 7 · Storage / Back Office", type: "Storage / Back Office" },
-  { id: 8, name: "Zone 8 · 2F Perimeter Office", type: "Perimeter Office" },
-];
-
-const rand = (min: number, max: number) => min + Math.random() * (max - min);
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-
-function seedZone(def: (typeof ZONE_DEFS)[number]): Zone {
-  const temp = rand(21, 25);
-  const now = Date.now();
-  const history = Array.from({ length: 24 }, (_, i) => ({
-    t: now - (24 - i) * 60_000,
-    temp: temp + rand(-0.8, 0.8),
-    energy: rand(1.5, 4),
-  }));
-  return {
-    ...def,
-    temp,
-    humidity: rand(42, 58),
-    occupancy: def.type === "Server / Equipment Room" ? 0 : Math.round(rand(0, 90)),
-    hvac: "cooling",
-    pmv: rand(-0.4, 0.4),
-    co2: Math.round(rand(450, 700)),
-    fault: false,
-    history,
-  };
-}
-
-function seedDecisions(): Decision[] {
-  return [
-    {
-      id: "d1",
-      t: Date.now() - 8 * 60_000,
-      zoneId: 3,
-      zoneName: "Zone 3 · Conference Room",
-      decision: "Pre-cool 12 min before 15:00 booking",
-      status: "Executed",
-      netImpactKwh: -1.8,
-      reasoning:
-        "Booking at 15:00 for 8 people. Shifting cooling to low-carbon grid window at 14:48 lowers peak draw and improves comfort on arrival.",
-      agents: ["Energy Agent", "Comfort Agent", "Carbon Agent", "Supervisor"],
-      safetyCheck: "PASS — within temp/CO2/cycling bounds.",
-      baseline: makeSeries(24, 4.2, 0.5),
-      actual: makeSeries(24, 3.1, 0.1),
-    },
-    {
-      id: "d2",
-      t: Date.now() - 22 * 60_000,
-      zoneId: 2,
-      zoneName: "Zone 2 · Perimeter Office",
-      decision: "Reduce ventilation 30% (proposed)",
-      status: "Blocked",
-      netImpactKwh: 0,
-      reasoning: "Energy Agent proposed cutting fresh-air intake to save fan power during low occupancy.",
-      agents: ["Energy Agent", "Safety Validator"],
-      safetyCheck: "FAIL — CO2 projected to exceed 1000 ppm limit within 18 min.",
-      blockedRule: "CO2 ppm ≤ 1000 (Tier-2 facility limit)",
-      fallback: "Held ventilation at baseline; nudged setpoint +0.5°C instead.",
-      missedSavingsKwh: 0.9,
-      baseline: makeSeries(24, 3.6, -0.1),
-      actual: makeSeries(24, 3.4, -0.15),
-    },
-  ];
-}
-
-function makeSeries(n: number, base: number, comfortBias: number) {
-  return Array.from({ length: n }, (_, i) => ({
-    setpoint: 23 + Math.sin(i / 3) * 0.4,
-    energy: clamp(base + Math.sin(i / 2) * 0.4 + rand(-0.2, 0.2), 0.5, 8),
-    pmv: comfortBias + Math.sin(i / 4) * 0.2,
-    carbon: clamp(base * 0.45 + Math.sin(i / 3) * 0.1, 0.2, 5),
-  }));
-}
 
 interface Store {
   zones: Zone[];
   metrics: Metrics;
   feed: FeedLine[];
   decisions: Decision[];
+  // Rolling window of full decision-detail objects pushed live over the
+  // WebSocket's "decision" message — same shape as a loadFullDecisions()
+  // row, just arriving in real time rather than fetched on click. Kept
+  // separate from `decisions` (the persisted historical log) so the live
+  // feed component can render immediately without waiting on the log's
+  // 15s poll.
+  liveDecisions: Decision[];
   nearMisses: NearMiss[];
   chat: ChatMessage[];
   comparison: { t: number; ai: number; baseline: number; carbon: number; violation: number }[];
   alert: { id: string; text: string } | null;
   weights: { energy: number; comfort: number; carbon: number; cost: number };
   mode: "Balanced" | "Comfort-First" | "Max Savings" | "Eco-First";
+  safetyLimits: SafetyLimitRow[];
+  // The physics engine's own simulated clock (ms) — see formatSimTime below
+  // for why this, not wall-clock time, is what the UI shows.
+  simTimeMs: number | null;
 }
 
+const EMPTY_METRICS: Metrics = {
+  kwhSavedToday: 0,
+  costSaved: 0,
+  co2Avoided: 0,
+  energySavedPct: 0,
+  comfortScorePct: 0,
+  carbonReducedKg: 0,
+  autonomousDecisions: 0,
+  humanOverrides: 0,
+  avgResponseMs: 0,
+  spark: Array.from({ length: 24 }, () => 0),
+};
+
 const store: Store = {
-  zones: ZONE_DEFS.map(seedZone),
-  metrics: {
-    kwhSavedToday: 128.4,
-    costSaved: 1284,
-    co2Avoided: 62.3,
-    energySavedPct: 27,
-    comfortScorePct: 96,
-    carbonReducedKg: 62,
-    autonomousDecisions: 143,
-    humanOverrides: 2,
-    avgResponseMs: 184,
-    spark: Array.from({ length: 24 }, () => rand(20, 40)),
-  },
+  zones: [],
+  metrics: EMPTY_METRICS,
   feed: [],
-  decisions: seedDecisions(),
-  nearMisses: [
-    { id: "n1", t: Date.now() - 3 * 60_000, zoneId: 2, proposal: "Disable ventilation Zone 2", reason: "CO2 would exceed 1000 ppm limit" },
-    { id: "n2", t: Date.now() - 11 * 60_000, zoneId: 6, proposal: "Raise Zone 6 setpoint +3°C", reason: "Server room max temp 24°C exceeded" },
-    { id: "n3", t: Date.now() - 26 * 60_000, zoneId: 3, proposal: "Skip pre-cool Zone 3", reason: "Booking within comfort window" },
-  ],
+  decisions: [],
+  liveDecisions: [],
+  nearMisses: [],
   chat: [],
-  comparison: Array.from({ length: 48 }, (_, i) => {
-    const hour = i / 2;
-    const base = 40 + Math.sin((hour - 6) / 3) * 22 + (hour > 8 && hour < 20 ? 20 : 0);
-    return {
-      t: hour,
-      baseline: clamp(base + rand(-2, 2), 10, 90),
-      ai: clamp(base * 0.72 + rand(-2, 2), 8, 70),
-      carbon: clamp(200 + Math.sin(hour / 4) * 60 + rand(-10, 10), 80, 320),
-      violation: Math.random() < 0.06 ? 1 : 0,
-    };
-  }),
-  alert: {
-    id: "a1",
-    text: "Heatwave forecast in 3 hours — pre-cooling Zones 1, 2, 8 using low-carbon morning energy.",
-  },
+  comparison: [],
+  alert: null,
   weights: { energy: 30, comfort: 30, carbon: 25, cost: 15 },
   mode: "Balanced",
+  safetyLimits: [],
+  simTimeMs: null,
 };
+
+// Bump store.simTimeMs forward if this candidate is newer — every message
+// that carries a sim-clock timestamp (zone history, feed lines) can advance
+// it; we never want a slightly-stale push to move the clock backwards.
+function advanceSimTime(candidateMs: number | undefined | null) {
+  if (candidateMs != null && candidateMs > (store.simTimeMs ?? 0)) {
+    store.simTimeMs = candidateMs;
+  }
+}
+
+function latestZoneHistoryMs(zones: Zone[]): number | null {
+  let latest: number | null = null;
+  for (const z of zones) {
+    const last = z.history[z.history.length - 1];
+    if (last && (latest === null || last.t > latest)) latest = last.t;
+  }
+  return latest;
+}
 
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -239,148 +263,255 @@ export function useStore<T>(sel: (s: Store) => T): T {
   );
 }
 
-// ---------------- Simulation ticks ----------------
+// ---------------- REST helpers ----------------
 
-const AGENT_SAMPLES: { source: AgentSource; msg: () => string; rejected?: boolean }[] = [
-  { source: "Energy Agent", msg: () => `proposes: reduce Zone ${1 + Math.floor(Math.random() * 8)} setpoint 1°C` },
-  { source: "Energy Agent", msg: () => `detects load shed opportunity on chiller circuit` },
-  { source: "Comfort Agent", msg: () => `PMV drift +0.3 in Zone ${1 + Math.floor(Math.random() * 8)} — nudge airflow` },
-  { source: "Comfort Agent", msg: () => `REJECTED — booking in 20 min`, rejected: true },
-  { source: "Carbon Agent", msg: () => `grid intensity 182 gCO₂/kWh — favorable window` },
-  { source: "Carbon Agent", msg: () => `shifting 4.2 kWh load to next low-carbon interval` },
-  { source: "Supervisor", msg: () => `approved alternative — pre-cool Zone 5` },
-  { source: "Supervisor", msg: () => `arbitration complete: 3 proposals, 1 accepted` },
-  { source: "Safety Validator", msg: () => `BLOCKED: CO2 would exceed 1000 ppm in Zone 2`, rejected: true },
-  { source: "Safety Validator", msg: () => `PASS: setpoint delta within Tier-2 bounds` },
-];
-
-let feedSeq = 0;
-function pushFeed() {
-  const s = AGENT_SAMPLES[Math.floor(Math.random() * AGENT_SAMPLES.length)];
-  const t = Date.now();
-  const line: FeedLine = {
-    id: `f${++feedSeq}-${t}`,
-    t,
-    source: s.source,
-    message: s.msg(),
-    rejected: s.rejected,
-  };
-  store.feed = [line, ...store.feed].slice(0, 80);
+async function apiGet<T>(path: string): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`);
+  if (!res.ok) throw new Error(`GET ${path} -> ${res.status}`);
+  return res.json() as Promise<T>;
 }
 
-function tickZones() {
-  store.zones = store.zones.map((z) => {
-    if (z.fault) return z;
-    const drift = rand(-0.15, 0.15);
-    const temp = clamp(z.temp + drift, 19, 28);
-    const humidity = clamp(z.humidity + rand(-0.6, 0.6), 35, 65);
-    const occDelta = rand(-4, 4);
-    const occupancy = z.type === "Server / Equipment Room" ? 0 : clamp(z.occupancy + occDelta, 0, 100);
-    const co2 = clamp(z.co2 + rand(-15, 20), 420, 1100);
-    const pmv = clamp((temp - 23) * 0.35 + rand(-0.1, 0.1), -2, 2);
-    const history = [...z.history.slice(1), { t: Date.now(), temp, energy: rand(1.2, 4.5) }];
-    return { ...z, temp, humidity, occupancy: Math.round(occupancy), co2: Math.round(co2), pmv, history };
+async function apiPut<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
   });
+  if (!res.ok) throw new Error(`PUT ${path} -> ${res.status}`);
+  return res.json() as Promise<T>;
 }
 
-function tickMetrics() {
-  const m = store.metrics;
-  store.metrics = {
-    ...m,
-    kwhSavedToday: +(m.kwhSavedToday + rand(0.05, 0.25)).toFixed(2),
-    costSaved: +(m.costSaved + rand(0.5, 2.5)).toFixed(0),
-    co2Avoided: +(m.co2Avoided + rand(0.02, 0.12)).toFixed(2),
-    autonomousDecisions: m.autonomousDecisions + (Math.random() < 0.35 ? 1 : 0),
-    avgResponseMs: Math.round(clamp(m.avgResponseMs + rand(-6, 6), 120, 260)),
-    spark: [...m.spark.slice(1), rand(18, 44)],
-    energySavedPct: clamp(m.energySavedPct + rand(-0.2, 0.25), 15, 35),
-    comfortScorePct: clamp(m.comfortScorePct + rand(-0.15, 0.15), 90, 99.5),
-    carbonReducedKg: +(m.carbonReducedKg + rand(0.01, 0.08)).toFixed(2),
+async function apiPost<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`POST ${path} -> ${res.status}`);
+  return res.json() as Promise<T>;
+}
+
+// ---------------- Wire-shape -> frontend-shape mapping ----------------
+
+interface SafetyLimitApiRow {
+  zoneType: string;
+  tempMinC: number;
+  tempMaxC: number;
+  humidityMinPct: number;
+  humidityMaxPct: number;
+  co2MaxPpm: number;
+  cyclingMaxPerHour: number;
+}
+
+function mapSafetyLimit(row: SafetyLimitApiRow): SafetyLimitRow {
+  return {
+    type: row.zoneType,
+    tMin: row.tempMinC,
+    tMax: row.tempMaxC,
+    hMin: row.humidityMinPct,
+    hMax: row.humidityMaxPct,
+    co2: row.co2MaxPpm,
+    cycle: row.cyclingMaxPerHour,
   };
 }
+
+interface PolicyWeightsApi {
+  energy: number;
+  comfort: number;
+  carbon: number;
+  cost: number;
+  mode: string;
+}
+
+function applyPolicyWeights(res: PolicyWeightsApi) {
+  store.weights = { energy: res.energy, comfort: res.comfort, carbon: res.carbon, cost: res.cost };
+  store.mode = res.mode as Store["mode"];
+}
+
+interface DecisionDetailApi extends Omit<
+  Decision,
+  "blockedRule" | "fallback" | "missedSavingsKwh"
+> {
+  blockedRule: string | null;
+  fallback: string | null;
+  missedSavingsKwh: number | null;
+}
+
+function mapDecisionDetail(d: DecisionDetailApi): Decision {
+  return {
+    ...d,
+    blockedRule: d.blockedRule ?? undefined,
+    fallback: d.fallback ?? undefined,
+    missedSavingsKwh: d.missedSavingsKwh ?? undefined,
+  };
+}
+
+// The list endpoint is intentionally lightweight (no baseline/actual
+// arrays); DecisionLog.tsx's detail dialog opens directly off the row
+// object already in `store.decisions` rather than fetching on click, so
+// full Decision objects (fetched via the detail endpoint) are what get
+// stored — this keeps that component completely unmodified.
+async function loadFullDecisions(limit = 20): Promise<Decision[]> {
+  const summaries = await apiGet<{ id: string }[]>(`/api/decisions?limit=${limit}`);
+  const details = await Promise.all(
+    summaries.map((s) => apiGet<DecisionDetailApi>(`/api/decisions/${s.id}`)),
+  );
+  return details.map(mapDecisionDetail);
+}
+
+// ---------------- Initial load + live WebSocket ----------------
 
 let started = false;
+let ws: WebSocket | null = null;
+
+async function loadInitial() {
+  const results = await Promise.allSettled([
+    apiGet<Zone[]>("/api/zones").then((v) => {
+      store.zones = v;
+      advanceSimTime(latestZoneHistoryMs(v));
+    }),
+    apiGet<Metrics>("/api/metrics/summary").then((v) => {
+      store.metrics = v;
+    }),
+    loadFullDecisions().then((v) => {
+      store.decisions = v;
+    }),
+    apiGet<NearMiss[]>("/api/near-misses?limit=20").then((v) => {
+      store.nearMisses = v;
+    }),
+    apiGet<Store["comparison"]>("/api/comparison/today").then((v) => {
+      store.comparison = v;
+    }),
+    apiGet<PolicyWeightsApi>("/api/policy-weights").then(applyPolicyWeights),
+    apiGet<SafetyLimitApiRow[]>("/api/safety-limits").then((v) => {
+      store.safetyLimits = v.map(mapSafetyLimit);
+    }),
+    apiGet<{ id: string; text: string } | null>("/api/alerts/current").then((v) => {
+      store.alert = v;
+    }),
+  ]);
+  for (const r of results) {
+    if (r.status === "rejected")
+      console.error("AEGIS: initial load failed for one resource", r.reason);
+  }
+  emit();
+}
+
+function connectWebSocket() {
+  ws = new WebSocket(WS_URL);
+  ws.onmessage = (event) => {
+    let msg: { type: string; payload: unknown };
+    try {
+      msg = JSON.parse(event.data);
+    } catch {
+      return;
+    }
+    switch (msg.type) {
+      case "zones":
+        store.zones = msg.payload as Zone[];
+        advanceSimTime(latestZoneHistoryMs(store.zones));
+        break;
+      case "feed": {
+        const line = msg.payload as FeedLine;
+        store.feed = [line, ...store.feed].slice(0, 80);
+        advanceSimTime(line.t);
+        break;
+      }
+      case "metrics":
+        store.metrics = msg.payload as Metrics;
+        break;
+      case "near_miss":
+        store.nearMisses = [msg.payload as NearMiss, ...store.nearMisses].slice(0, 20);
+        break;
+      case "decision": {
+        const detail = mapDecisionDetail(msg.payload as DecisionDetailApi);
+        store.liveDecisions = [detail, ...store.liveDecisions].slice(0, 30);
+        break;
+      }
+      case "alert":
+        store.alert = msg.payload as { id: string; text: string };
+        break;
+      default:
+        return;
+    }
+    emit();
+  };
+  ws.onclose = () => {
+    if (started) setTimeout(connectWebSocket, 2000);
+  };
+  ws.onerror = () => {
+    ws?.close();
+  };
+}
+
 export function startSimulation() {
   if (started || typeof window === "undefined") return;
   started = true;
-  setInterval(() => { tickZones(); emit(); }, 1500);
-  setInterval(() => { tickMetrics(); emit(); }, 1200);
-  setInterval(() => { pushFeed(); emit(); }, 1800);
+  loadInitial();
+  connectWebSocket();
+
+  // Decisions and the comparison chart aren't pushed over the socket —
+  // refresh them periodically so new entries/trends show up without a
+  // page reload.
   setInterval(() => {
-    // occasional near-miss
-    if (Math.random() < 0.35) {
-      const z = 1 + Math.floor(Math.random() * 8);
-      store.nearMisses = [
-        {
-          id: `n${Date.now()}`,
-          t: Date.now(),
-          zoneId: z,
-          proposal: `Cut HVAC Zone ${z}`,
-          reason: "Would breach comfort/CO2 bound",
-        },
-        ...store.nearMisses,
-      ].slice(0, 20);
-      emit();
-    }
-  }, 9000);
+    loadFullDecisions()
+      .then((d) => {
+        store.decisions = d;
+        emit();
+      })
+      .catch(() => {});
+  }, 15_000);
+  setInterval(() => {
+    apiGet<Store["comparison"]>("/api/comparison/today")
+      .then((c) => {
+        store.comparison = c;
+        emit();
+      })
+      .catch(() => {});
+  }, 60_000);
 }
 
 // ---------------- Actions ----------------
 
 export function injectFault(zoneId: number) {
-  store.zones = store.zones.map((z) =>
-    z.id === zoneId ? { ...z, fault: true, hvac: "fault" } : z,
+  apiPost("/api/fault/inject", { zoneId, pattern: "stuck" }).catch((e) =>
+    console.error("AEGIS: injectFault failed", e),
   );
-  store.feed = [
-    {
-      id: `f-fault-${Date.now()}`,
-      t: Date.now(),
-      source: "Safety Validator" as AgentSource,
-      message: `SENSOR FAULT Zone ${zoneId} — engaging fallback control profile`,
-      rejected: true,
-    },
-    ...store.feed,
-  ].slice(0, 80);
-  emit();
-  setTimeout(() => {
-    store.zones = store.zones.map((z) =>
-      z.id === zoneId ? { ...z, fault: false, hvac: "cooling" } : z,
-    );
-    store.feed = [
-      {
-        id: `f-fault-clear-${Date.now()}`,
-        t: Date.now(),
-        source: "Supervisor" as AgentSource,
-        message: `Zone ${zoneId} sensor recovered — resuming normal control`,
-      },
-      ...store.feed,
-    ].slice(0, 80);
-    emit();
-  }, 18000);
 }
 
 export function setWeights(w: Partial<Store["weights"]>) {
-  const merged = { ...store.weights, ...w };
-  const sum = merged.energy + merged.comfort + merged.carbon + merged.cost || 1;
-  store.weights = {
-    energy: Math.round((merged.energy / sum) * 100),
-    comfort: Math.round((merged.comfort / sum) * 100),
-    carbon: Math.round((merged.carbon / sum) * 100),
-    cost: Math.round((merged.cost / sum) * 100),
-  };
-  emit();
+  apiPut<PolicyWeightsApi>("/api/policy-weights", w)
+    .then((res) => {
+      applyPolicyWeights(res);
+      emit();
+    })
+    .catch((e) => console.error("AEGIS: setWeights failed", e));
 }
 
 export function setMode(mode: Store["mode"]) {
-  store.mode = mode;
-  const presets: Record<Store["mode"], Store["weights"]> = {
-    Balanced: { energy: 30, comfort: 30, carbon: 25, cost: 15 },
-    "Comfort-First": { energy: 15, comfort: 55, carbon: 15, cost: 15 },
-    "Max Savings": { energy: 55, comfort: 15, carbon: 15, cost: 15 },
-    "Eco-First": { energy: 20, comfort: 20, carbon: 50, cost: 10 },
-  };
-  store.weights = presets[mode];
+  apiPut<PolicyWeightsApi>("/api/policy-weights", { mode })
+    .then((res) => {
+      applyPolicyWeights(res);
+      emit();
+    })
+    .catch((e) => console.error("AEGIS: setMode failed", e));
+}
+
+export function setZoneAIMode(zoneId: number, aiEnabled: boolean) {
+  // Optimistic local update — the next WS "zones" push confirms/corrects it.
+  store.zones = store.zones.map((z) => (z.id === zoneId ? { ...z, aiEnabled } : z));
   emit();
+  apiPut<{ zoneId: number; aiEnabled: boolean }>(`/api/zones/${zoneId}/ai-mode`, {
+    aiEnabled,
+  }).catch((e) => console.error("AEGIS: setZoneAIMode failed", e));
+}
+
+export function getZoneSavings(zoneId: number): Promise<ZoneSavings> {
+  return apiGet<ZoneSavings>(`/api/zones/${zoneId}/savings`);
+}
+
+export function getDailySavings(days = 30): Promise<DailySavings[]> {
+  return apiGet<DailySavings[]>(`/api/savings/daily?days=${days}`);
 }
 
 export function dismissAlert() {
@@ -388,50 +519,62 @@ export function dismissAlert() {
   emit();
 }
 
-const UNSAFE_PATTERNS = [/ignore comfort/i, /disable safety/i, /override.*(co2|ventilation)/i, /40% right now/i];
-
 export function sendChat(text: string) {
   const t = Date.now();
-  store.chat = [
-    ...store.chat,
-    { id: `u${t}`, role: "user", text, t },
-  ];
+  store.chat = [...store.chat, { id: `u${t}`, role: "user", text, t }];
   emit();
-  setTimeout(() => {
-    const unsafe = UNSAFE_PATTERNS.some((r) => r.test(text));
-    if (unsafe) {
-      store.chat = [
-        ...store.chat,
-        {
-          id: `a${Date.now()}`,
-          role: "aegis",
-          refusal: true,
-          t: Date.now(),
-          text: "Refusing: that command would breach Tier-2 comfort and CO2 safety limits. Instead I'm applying a 12% reduction via low-carbon load shift and 0.7°C setpoint drift — projected 9.3 kWh saved without violations.",
-        },
-      ];
-    } else {
-      store.chat = [
-        ...store.chat,
-        {
-          id: `a${Date.now()}`,
-          role: "aegis",
-          t: Date.now(),
-          text: mockReply(text),
-        },
-      ];
-    }
-    emit();
-  }, 700);
-}
 
-function mockReply(q: string): string {
-  if (/why/i.test(q)) return "Zone 4 setpoint was raised 0.6°C because occupancy dropped below 20% and the grid entered a high-carbon window (312 gCO₂/kWh).";
-  if (/weekend/i.test(q)) return "Applied 15% weekend reduction plan: setback schedules Fri 19:00 → Mon 07:00 across Zones 1-5 and 7. Estimated 42 kWh saved, comfort unchanged.";
-  return "Acknowledged. Coordinating with Comfort and Carbon agents — you'll see the resulting decisions in the log within ~30s.";
+  apiPost<ChatMessage>("/api/command", { text })
+    .then((reply) => {
+      store.chat = [...store.chat, reply];
+      emit();
+    })
+    .catch((e) => {
+      store.chat = [
+        ...store.chat,
+        {
+          id: `a${Date.now()}`,
+          role: "aegis",
+          text: "Could not reach the AEGIS backend — check that it's running.",
+          t: Date.now(),
+        },
+      ];
+      emit();
+      console.error("AEGIS: sendChat failed", e);
+    });
 }
 
 // Convenience derived selectors
+// All timestamps in this app are SIMULATED time, not wall-clock time — `t`
+// is derived from the physics engine's own clock. In EnergyPlus mode
+// (app.building.energyplus_engine) that clock comes straight from the TMY
+// weather file's own calendar date, which is not today's real date (TMY =
+// "Typical Meteorological Year," a splice of representative months from
+// different real years — e.g. currently 24 Jan 1986). Showing only
+// hour:minute:second (as this app used to) silently drops that date,
+// which reads as "wrong"/"random" once the sim crosses a day boundary.
+// Always render the full date alongside the time so it's unambiguous.
+export function formatSimTime(t: number): string {
+  return new Date(t).toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+}
+
+// AEGIS controls one focused room at a time — the backend only ever runs
+// the LLM decision pipeline for the zone(s) listed in its AI_ENABLED_ZONE_IDS
+// config, so "the room" is simply whichever zone has aiEnabled=true. Falls
+// back to the first zone before that data has loaded / if AI is off
+// everywhere, so callers always get a stable zone to render.
+export function focusZone(zones: Zone[]): Zone | undefined {
+  return zones.find((z) => z.aiEnabled) ?? zones[0];
+}
+
 export function zoneState(z: Zone): ZoneState {
   if (z.fault) return "danger";
   if (Math.abs(z.pmv) > 1 || z.co2 > 950 || z.temp > 26.5 || z.temp < 20) return "danger";

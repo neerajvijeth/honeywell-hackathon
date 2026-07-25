@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { useStore, type AgentSource } from "@/services/mockData";
+import { useEffect, useMemo, useRef } from "react";
+import { useStore, formatSimTime, focusZone, type AgentSource } from "@/services/mockData";
 import { SectionHeader } from "./ZoneGrid";
 
 const sourceColor: Record<AgentSource, string> = {
@@ -10,23 +10,26 @@ const sourceColor: Record<AgentSource, string> = {
   "Safety Validator": "var(--danger)",
 };
 
-function fmt(t: number) {
-  const d = new Date(t);
-  return d.toLocaleTimeString("en-GB", { hour12: false });
-}
-
 export function ReasoningFeed() {
-  const feed = useStore((s) => s.feed);
+  const zones = useStore((s) => s.zones);
+  const allFeed = useStore((s) => s.feed);
+  const focusId = focusZone(zones)?.id;
+  // Older lines pushed before live_feed.py's zoneId field existed carry no
+  // zoneId at all — show those too rather than silently dropping them.
+  const feed = useMemo(
+    () => allFeed.filter((l) => l.zoneId == null || l.zoneId === focusId),
+    [allFeed, focusId],
+  );
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (ref.current) ref.current.scrollTop = 0;
   }, [feed]);
 
   return (
-    <section className="panel flex h-full flex-col p-5">
+    <section className="panel flex flex-col p-5">
       <SectionHeader
         title="Live AI Reasoning"
-        hint="Agents · Supervisor · Safety Validator"
+        hint="Agents · Supervisor · Safety Validator · simulated-clock timestamps"
         right={
           <div className="flex items-center gap-3 text-[10px] uppercase tracking-widest text-muted-foreground">
             <Legend color="var(--energy)" label="Energy" />
@@ -41,10 +44,15 @@ export function ReasoningFeed() {
         className="mono mt-3 flex-1 overflow-y-auto rounded border border-border bg-background/60 p-3 text-[12px] leading-relaxed"
         style={{ maxHeight: 360 }}
       >
-        {feed.length === 0 && <div className="text-muted-foreground">Waiting for agent activity…</div>}
+        {feed.length === 0 && (
+          <div className="text-muted-foreground">Waiting for agent activity…</div>
+        )}
         {feed.map((l) => (
-          <div key={l.id} className="whitespace-pre-wrap animate-in fade-in slide-in-from-top-1 duration-300">
-            <span className="text-muted-foreground">[{fmt(l.t)}] </span>
+          <div
+            key={l.id}
+            className="whitespace-pre-wrap animate-in fade-in slide-in-from-top-1 duration-300"
+          >
+            <span className="text-muted-foreground">[{formatSimTime(l.t)}] </span>
             <span style={{ color: sourceColor[l.source] }} className="font-medium">
               {l.source}:
             </span>{" "}

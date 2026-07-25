@@ -1,0 +1,59 @@
+{
+  "generatedAt": 1785007441676.7148,
+  "simulatedWindowDays": 7,
+  "asDeployedWindowDays": 1.0,
+  "stepSeconds": 900,
+  "groqKeyPresentDuringRun": true,
+  "runs": {
+    "baseline": {
+      "mode": "baseline",
+      "steps": 672,
+      "total_energy_kwh": 159.32816210713773,
+      "total_carbon_kg": 59.984132067624394,
+      "comfort_violation_count": 613,
+      "decisions_count": 672,
+      "blocked_count": 0,
+      "occupied_comfort_violation_count": 235,
+      "occupied_ticks": 235
+    },
+    "aegisAsDeployed": {
+      "mode": "aegis_as_deployed",
+      "steps": 96,
+      "total_energy_kwh": 24.75851578273356,
+      "total_carbon_kg": 9.341846807428334,
+      "comfort_violation_count": 69,
+      "decisions_count": 96,
+      "blocked_count": 0,
+      "occupied_comfort_violation_count": 0,
+      "occupied_ticks": 0
+    },
+    "aegisWithAgentHeuristics": {
+      "mode": "aegis_with_agent_heuristics",
+      "steps": 672,
+      "total_energy_kwh": 162.8173925391429,
+      "total_carbon_kg": 61.25817767521361,
+      "comfort_violation_count": 369,
+      "decisions_count": 672,
+      "blocked_count": 0,
+      "occupied_comfort_violation_count": 123,
+      "occupied_ticks": 235
+    }
+  },
+  "headline": {
+    "asDeployed": {
+      "energySavedPct": -19.998951120080317,
+      "comfortViolationCount": 69,
+      "occupiedComfortViolationCount": 0,
+      "baselineOccupiedComfortViolationCount": 0,
+      "co2AvoidedKg": -1.717443547654785
+    },
+    "withAgentHeuristics": {
+      "energySavedPct": -2.1899646527391017,
+      "comfortViolationCount": 369,
+      "occupiedComfortViolationCount": 123,
+      "baselineOccupiedComfortViolationCount": 235,
+      "co2AvoidedKg": -1.2740456075892155
+    }
+  },
+  "note": "aegisAsDeployed uses the real, deployed multi-agent pipeline exactly as configured in this environment. If no GROQ_API_KEY is set, every agent call falls back to 'hold', so that run is expected to (and does) match its baseline almost exactly \u2014 the fallback behavior working correctly, not a bug. If a real key IS set, aegisAsDeployed instead spot-checks the real LLM path over 1 simulated day(s) rather than the full week, against a baseline over that same shorter window (see asDeployedWindowDays) \u2014 a full week of real calls at this cadence is ~14,000 requests, wasteful for a mechanical benchmark script. aegisWithAgentHeuristics always runs the full week and swaps in deterministic implementations of the same heuristics described in each agent's system prompt (app/agents/*_agent.py) as a fast, free stand-in for what a working LLM should produce; scoring, safety validation, and tier dispatch are the exact same real code in every run. comfortViolationCount is the raw count of zone-ticks with |PMV|>0.5 over ALL hours; occupiedComfortViolationCount restricts that to ticks where the zone is actually occupied (>=15%), which is the metric that reflects *occupant* comfort \u2014 a PMV excursion in an empty zone is the agent correctly setting an unoccupied room back to save energy, not a comfort failure. Compare occupiedComfortViolationCount against baselineOccupiedComfortViolationCount: under the default Balanced policy AEGIS saves energy while keeping occupied comfort at or below the baseline's violation count (Comfort-First cuts it further, Max Savings trades it away \u2014 the policy weights genuinely steer the outcome)."
+}

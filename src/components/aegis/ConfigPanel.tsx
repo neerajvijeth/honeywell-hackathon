@@ -14,27 +14,19 @@ import { useStore, setWeights, setMode } from "@/services/mockData";
 
 const MODES = ["Balanced", "Comfort-First", "Max Savings", "Eco-First"] as const;
 
-const SAFETY_LIMITS = [
-  { type: "Perimeter Office", tMin: 19, tMax: 26, hMin: 30, hMax: 65, co2: 1000, cycle: 6 },
-  { type: "Conference Room", tMin: 20, tMax: 25, hMin: 35, hMax: 60, co2: 1000, cycle: 6 },
-  { type: "Open Floor / Core", tMin: 20, tMax: 26, hMin: 35, hMax: 60, co2: 1000, cycle: 5 },
-  { type: "Reception / Lobby", tMin: 19, tMax: 27, hMin: 30, hMax: 65, co2: 1100, cycle: 5 },
-  { type: "Server / Equipment", tMin: 16, tMax: 24, hMin: 30, hMax: 55, co2: 1500, cycle: 12 },
-  { type: "Storage / Back Office", tMin: 15, tMax: 28, hMin: 25, hMax: 70, co2: 1200, cycle: 4 },
-];
-
 export function ConfigPanel() {
   const weights = useStore((s) => s.weights);
   const mode = useStore((s) => s.mode);
+  const SAFETY_LIMITS = useStore((s) => s.safetyLimits);
   const [unlocked, setUnlocked] = useState(false);
   const [role, setRole] = useState<string>("");
 
   const setW = (key: keyof typeof weights, v: number) => setWeights({ [key]: v });
 
   return (
-    <section className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+    <div className="flex flex-col gap-6">
       {/* Tier 1 */}
-      <div className="panel p-5 lg:col-span-3">
+      <section className="panel p-5">
         <SectionHeader
           title="Tier 1 · Optimization Preferences"
           hint="Freely editable · steers the AI's objective"
@@ -62,10 +54,10 @@ export function ConfigPanel() {
             </button>
           ))}
         </div>
-      </div>
+      </section>
 
       {/* Tier 2 */}
-      <div className="panel relative overflow-hidden p-5 lg:col-span-2 border-warn/30">
+      <section className="panel relative overflow-hidden p-5 border-warn/30">
         <div className="pointer-events-none absolute inset-0 grid-bg opacity-30" />
         <div className="relative">
           <SectionHeader
@@ -134,8 +126,8 @@ export function ConfigPanel() {
             )}
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
 

@@ -1,6 +1,13 @@
-import { useEffect, useState } from "react";
 import { Activity } from "lucide-react";
-import { useStore, useFlash } from "@/services/mockData";
+import { useStore, useFlash, formatSimTime } from "@/services/mockData";
+
+// costSaved is a genuine net figure now (can be negative on a day the AI
+// used more energy than baseline) — format the sign explicitly so a loss
+// reads as "-₹500", not Math.round(...).toLocaleString()'s "₹-500".
+function formatInr(v: number): string {
+  const sign = v < 0 ? "-" : "";
+  return `${sign}₹${Math.round(Math.abs(v)).toLocaleString("en-IN")}`;
+}
 
 function Ticker({ label, value, unit, fmt }: { label: string; value: number; unit: string; fmt?: (v: number) => string }) {
   const flash = useFlash(Math.floor(value * 10));
@@ -17,11 +24,7 @@ function Ticker({ label, value, unit, fmt }: { label: string; value: number; uni
 
 export function HeaderBar() {
   const metrics = useStore((s) => s.metrics);
-  const [time, setTime] = useState(new Date());
-  useEffect(() => {
-    const id = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
+  const simTimeMs = useStore((s) => s.simTimeMs);
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
@@ -47,10 +50,11 @@ export function HeaderBar() {
 
         <div className="ml-auto flex items-center gap-8">
           <Ticker label="kWh saved today" value={metrics.kwhSavedToday} unit="kWh" />
-          <Ticker label="Cost saved" value={metrics.costSaved} unit="₹" fmt={(v) => `₹${Math.round(v).toLocaleString("en-IN")}`} />
+          <Ticker label="Cost saved" value={metrics.costSaved} unit="" fmt={formatInr} />
           <Ticker label="CO₂ avoided" value={metrics.co2Avoided} unit="kg" />
-          <div className="mono text-xs text-muted-foreground border-l border-border pl-6">
-            {time.toLocaleTimeString("en-IN", { hour12: false })}
+          <div className="flex flex-col items-end border-l border-border pl-6">
+            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">Simulated time</span>
+            <span className="mono text-xs">{simTimeMs != null ? formatSimTime(simTimeMs) : "—"}</span>
           </div>
         </div>
       </div>

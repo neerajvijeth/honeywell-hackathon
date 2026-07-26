@@ -104,7 +104,6 @@ def session_status() -> dict:
 
 @mcp.tool()
 def stop_session() -> dict:
-    global _session
     if _session is not None:
         _session.stop()
     return {"stopped": True}

@@ -14,7 +14,6 @@ from app.building.zone_defs import ZONES_BY_ID
 from app.config import ROUTER_SIGNIFICANCE_THRESHOLD, ROUTER_STALENESS_CEILING_S
 from app.db import init_db
 from app.orchestration import llm_budget
-from app.orchestration import loop as loop_mod
 from app.orchestration.loop import ControlLoop
 from app.orchestration.tiers import run_zone_decision
 from app.safety.validator import SafetyValidator

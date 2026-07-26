@@ -1,5 +1,6 @@
-"""RC-thermal-model physics approximation (fallback for EnergyPlus-MCP —
-see app/building/energyplus_probe.py). One lumped 1R1C node per zone:
+"""RC-thermal-model physics approximation (fallback used when the real
+EnergyPlus co-sim server is unreachable — see app/building/engine.py). One
+lumped 1R1C node per zone:
 
     dT/dt = [ (T_out - T)/R_env + Q_internal + Q_hvac ] / C_thermal
 

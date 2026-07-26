@@ -30,16 +30,42 @@ export function ConfigPanel() {
         <SectionHeader
           title="Tier 1 · Optimization Preferences"
           hint="Freely editable · steers the AI's objective"
-          right={<Badge variant="secondary" className="text-[10px]">Operator</Badge>}
+          right={
+            <Badge variant="secondary" className="text-[10px]">
+              Operator
+            </Badge>
+          }
         />
         <div className="mt-4 grid grid-cols-2 gap-4">
-          <WeightSlider label="Energy" color="var(--energy)" value={weights.energy} onChange={(v) => setW("energy", v)} />
-          <WeightSlider label="Comfort" color="var(--comfort)" value={weights.comfort} onChange={(v) => setW("comfort", v)} />
-          <WeightSlider label="Carbon" color="var(--carbon)" value={weights.carbon} onChange={(v) => setW("carbon", v)} />
-          <WeightSlider label="Cost" color="var(--warn)" value={weights.cost} onChange={(v) => setW("cost", v)} />
+          <WeightSlider
+            label="Energy"
+            color="var(--energy)"
+            value={weights.energy}
+            onChange={(v) => setW("energy", v)}
+          />
+          <WeightSlider
+            label="Comfort"
+            color="var(--comfort)"
+            value={weights.comfort}
+            onChange={(v) => setW("comfort", v)}
+          />
+          <WeightSlider
+            label="Carbon"
+            color="var(--carbon)"
+            value={weights.carbon}
+            onChange={(v) => setW("carbon", v)}
+          />
+          <WeightSlider
+            label="Cost"
+            color="var(--warn)"
+            value={weights.cost}
+            onChange={(v) => setW("cost", v)}
+          />
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="text-[10px] uppercase tracking-widest text-muted-foreground mr-1">Priority mode</span>
+          <span className="text-[10px] uppercase tracking-widest text-muted-foreground mr-1">
+            Priority mode
+          </span>
           {MODES.map((m) => (
             <button
               key={m}
@@ -70,7 +96,8 @@ export function ConfigPanel() {
             }
           />
           <div className="mt-3 rounded border border-warn/25 bg-warn/5 p-2 text-[11px] text-warn/90">
-            These limits cannot be overridden by optimization settings or AI decisions, regardless of priority mode.
+            These limits cannot be overridden by optimization settings or AI decisions, regardless
+            of priority mode.
           </div>
 
           <div className="mono mt-3 overflow-hidden rounded border border-border bg-background/60 text-[11px]">
@@ -84,14 +111,23 @@ export function ConfigPanel() {
               <span>Active</span>
             </div>
             {SAFETY_LIMITS.map((l) => (
-              <div key={l.type} className="grid grid-cols-[1.4fr_repeat(5,1fr)_auto] items-center gap-2 border-b border-border/60 px-2 py-1.5 last:border-0">
+              <div
+                key={l.type}
+                className="grid grid-cols-[1.4fr_repeat(5,1fr)_auto] items-center gap-2 border-b border-border/60 px-2 py-1.5 last:border-0"
+              >
                 <span className="font-sans text-foreground/90">{l.type}</span>
                 <span>{l.tMin}°</span>
                 <span>{l.tMax}°</span>
                 <span>{l.hMin}%</span>
                 <span>{l.hMax}%</span>
                 <span>{l.co2}</span>
-                <span className="flex items-center gap-1 text-ok"><span className="status-dot" style={{ background: "var(--ok)", color: "var(--ok)" }} /> ON</span>
+                <span className="flex items-center gap-1 text-ok">
+                  <span
+                    className="status-dot"
+                    style={{ background: "var(--ok)", color: "var(--ok)" }}
+                  />{" "}
+                  ON
+                </span>
               </div>
             ))}
           </div>
@@ -100,7 +136,9 @@ export function ConfigPanel() {
             <button
               onClick={() => setUnlocked((u) => !u)}
               className={`flex items-center gap-1.5 rounded border px-3 py-1.5 text-xs transition ${
-                unlocked ? "border-danger/50 bg-danger/10 text-danger" : "border-border text-muted-foreground hover:text-foreground"
+                unlocked
+                  ? "border-danger/50 bg-danger/10 text-danger"
+                  : "border-border text-muted-foreground hover:text-foreground"
               }`}
             >
               {unlocked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
@@ -119,10 +157,14 @@ export function ConfigPanel() {
               </Select>
             )}
             {unlocked && role && role !== "operator" && (
-              <span className="flex items-center gap-1 text-[11px] text-ok"><ShieldCheck className="h-3.5 w-3.5" /> Edit mode granted (demo)</span>
+              <span className="flex items-center gap-1 text-[11px] text-ok">
+                <ShieldCheck className="h-3.5 w-3.5" /> Edit mode granted (demo)
+              </span>
             )}
             {unlocked && role === "operator" && (
-              <span className="text-[11px] text-danger">Role insufficient — edits still blocked.</span>
+              <span className="text-[11px] text-danger">
+                Role insufficient — edits still blocked.
+              </span>
             )}
           </div>
         </div>
@@ -131,7 +173,17 @@ export function ConfigPanel() {
   );
 }
 
-function WeightSlider({ label, color, value, onChange }: { label: string; color: string; value: number; onChange: (v: number) => void }) {
+function WeightSlider({
+  label,
+  color,
+  value,
+  onChange,
+}: {
+  label: string;
+  color: string;
+  value: number;
+  onChange: (v: number) => void;
+}) {
   return (
     <div>
       <div className="flex items-center justify-between text-xs">
@@ -141,7 +193,13 @@ function WeightSlider({ label, color, value, onChange }: { label: string; color:
         </span>
         <span className="mono text-muted-foreground">{value}%</span>
       </div>
-      <Slider value={[value]} max={100} step={1} onValueChange={(v) => onChange(v[0])} className="mt-2" />
+      <Slider
+        value={[value]}
+        max={100}
+        step={1}
+        onValueChange={(v) => onChange(v[0])}
+        className="mt-2"
+      />
     </div>
   );
 }

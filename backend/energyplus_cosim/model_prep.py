@@ -9,8 +9,6 @@ baseline building model deliverable (models/AEGIS_MediumOffice.idf):
 - enable ZoneAirContaminantBalance so live CO2 is really simulated,
 - add the output variables AEGIS reads.
 """
-import sys
-
 IDD = "/app/software/EnergyPlusV26-1-0/Energy+.idd"
 SRC = "/app/software/EnergyPlusV26-1-0/ExampleFiles/RefBldgMediumOfficeNew2004_Chicago.idf"
 OUT = "/workspace_aegis/models/AEGIS_MediumOffice.idf"

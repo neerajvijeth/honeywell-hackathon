@@ -24,7 +24,13 @@ function formatInr(v: number): string {
   return `${sign}₹${Math.round(Math.abs(v)).toLocaleString("en-IN")}`;
 }
 
-function StatTile({ label, value, unit, icon: Icon, tone }: {
+function StatTile({
+  label,
+  value,
+  unit,
+  icon: Icon,
+  tone,
+}: {
   label: string;
   value: string;
   unit?: string;
@@ -82,16 +88,40 @@ export function DailySavingsTab() {
 
       {loading && <p className="text-xs text-muted-foreground">Loading…</p>}
       {error && (
-        <p className="text-xs text-danger">Could not reach the AEGIS backend — check that it's running.</p>
+        <p className="text-xs text-danger">
+          Could not reach the AEGIS backend — check that it's running.
+        </p>
       )}
 
       {!loading && !error && (
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <StatTile label="Net Energy Saved" value={totalKwh.toFixed(1)} unit="kWh" icon={Battery} tone={totalKwh >= 0 ? "ok" : "danger"} />
-            <StatTile label="Net Cost Saved" value={formatInr(totalCost)} icon={IndianRupee} tone={totalCost >= 0 ? "energy" : "danger"} />
-            <StatTile label="Net CO₂ Avoided" value={totalCo2.toFixed(1)} unit="kg" icon={Leaf} tone={totalCo2 >= 0 ? "carbon" : "danger"} />
-            <StatTile label="Total Decisions" value={totalDecisions.toString()} icon={ListChecks} tone="ai" />
+            <StatTile
+              label="Net Energy Saved"
+              value={totalKwh.toFixed(1)}
+              unit="kWh"
+              icon={Battery}
+              tone={totalKwh >= 0 ? "ok" : "danger"}
+            />
+            <StatTile
+              label="Net Cost Saved"
+              value={formatInr(totalCost)}
+              icon={IndianRupee}
+              tone={totalCost >= 0 ? "energy" : "danger"}
+            />
+            <StatTile
+              label="Net CO₂ Avoided"
+              value={totalCo2.toFixed(1)}
+              unit="kg"
+              icon={Leaf}
+              tone={totalCo2 >= 0 ? "carbon" : "danger"}
+            />
+            <StatTile
+              label="Total Decisions"
+              value={totalDecisions.toString()}
+              icon={ListChecks}
+              tone="ai"
+            />
           </div>
 
           <div className="h-64">
@@ -102,8 +132,15 @@ export function DailySavingsTab() {
                 <YAxis tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} unit=" kWh" />
                 <ReferenceLine y={0} stroke="var(--border)" />
                 <Tooltip
-                  contentStyle={{ background: "var(--panel-2)", border: "1px solid var(--border)", fontSize: 11 }}
-                  formatter={(value: number) => [`${value.toFixed(1)} kWh`, value >= 0 ? "Net saved" : "Net used more than baseline"]}
+                  contentStyle={{
+                    background: "var(--panel-2)",
+                    border: "1px solid var(--border)",
+                    fontSize: 11,
+                  }}
+                  formatter={(value: number) => [
+                    `${value.toFixed(1)} kWh`,
+                    value >= 0 ? "Net saved" : "Net used more than baseline",
+                  ]}
                 />
                 <Bar dataKey="kwhSaved" name="Net energy saved" radius={[4, 4, 0, 0]}>
                   {days.map((d) => (
@@ -128,15 +165,23 @@ export function DailySavingsTab() {
               <tbody>
                 {days.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="py-3 text-muted-foreground">No decisions logged yet.</td>
+                    <td colSpan={5} className="py-3 text-muted-foreground">
+                      No decisions logged yet.
+                    </td>
                   </tr>
                 )}
                 {[...days].reverse().map((d) => (
                   <tr key={d.date} className="mono border-b border-border/50">
                     <td className="py-2 pr-4">{d.date}</td>
-                    <td className={`py-2 pr-4 ${d.kwhSaved < 0 ? "text-danger" : ""}`}>{d.kwhSaved.toFixed(1)} kWh</td>
-                    <td className={`py-2 pr-4 ${d.costSaved < 0 ? "text-danger" : ""}`}>{formatInr(d.costSaved)}</td>
-                    <td className={`py-2 pr-4 ${d.co2Avoided < 0 ? "text-danger" : ""}`}>{d.co2Avoided.toFixed(1)} kg</td>
+                    <td className={`py-2 pr-4 ${d.kwhSaved < 0 ? "text-danger" : ""}`}>
+                      {d.kwhSaved.toFixed(1)} kWh
+                    </td>
+                    <td className={`py-2 pr-4 ${d.costSaved < 0 ? "text-danger" : ""}`}>
+                      {formatInr(d.costSaved)}
+                    </td>
+                    <td className={`py-2 pr-4 ${d.co2Avoided < 0 ? "text-danger" : ""}`}>
+                      {d.co2Avoided.toFixed(1)} kg
+                    </td>
                     <td className="py-2 pr-4">{d.decisions}</td>
                   </tr>
                 ))}

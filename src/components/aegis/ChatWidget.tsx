@@ -56,24 +56,36 @@ export function ChatWidget() {
           <div ref={scrollRef} className="flex-1 space-y-2 overflow-y-auto px-4 py-3">
             {chat.length === 0 && (
               <div className="rounded border border-dashed border-border bg-background/40 p-3 text-xs text-muted-foreground">
-                <div className="mb-1 flex items-center gap-1.5 text-primary"><Sparkles className="h-3.5 w-3.5" /> AEGIS</div>
-                Ready. Ask a question or issue a directive — unsafe commands will be refused with an explanation.
+                <div className="mb-1 flex items-center gap-1.5 text-primary">
+                  <Sparkles className="h-3.5 w-3.5" /> AEGIS
+                </div>
+                Ready. Ask a question or issue a directive — unsafe commands will be refused with an
+                explanation.
               </div>
             )}
             {chat.map((m) =>
               m.role === "user" ? (
-                <div key={m.id} className="ml-auto max-w-[85%] rounded-lg border border-primary/30 bg-primary/15 px-3 py-2 text-sm">
+                <div
+                  key={m.id}
+                  className="ml-auto max-w-[85%] rounded-lg border border-primary/30 bg-primary/15 px-3 py-2 text-sm"
+                >
                   {m.text}
                 </div>
               ) : m.refusal ? (
-                <div key={m.id} className="max-w-[90%] rounded-lg border border-l-4 border-danger/50 border-l-danger bg-danger/5 px-3 py-2 text-sm">
+                <div
+                  key={m.id}
+                  className="max-w-[90%] rounded-lg border border-l-4 border-danger/50 border-l-danger bg-danger/5 px-3 py-2 text-sm"
+                >
                   <div className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-danger">
                     <ShieldAlert className="h-3.5 w-3.5" /> Safety Refusal
                   </div>
                   {m.text}
                 </div>
               ) : (
-                <div key={m.id} className="max-w-[90%] rounded-lg border border-border bg-background/60 px-3 py-2 text-sm">
+                <div
+                  key={m.id}
+                  className="max-w-[90%] rounded-lg border border-border bg-background/60 px-3 py-2 text-sm"
+                >
                   <div className="mb-1 flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-primary">
                     <Sparkles className="h-3.5 w-3.5" /> AEGIS
                   </div>
@@ -83,7 +95,10 @@ export function ChatWidget() {
             )}
           </div>
 
-          <form onSubmit={submit} className="flex items-center gap-2 border-t border-border px-3 py-3">
+          <form
+            onSubmit={submit}
+            className="flex items-center gap-2 border-t border-border px-3 py-3"
+          >
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}

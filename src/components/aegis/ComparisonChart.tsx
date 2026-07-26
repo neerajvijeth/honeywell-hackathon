@@ -31,8 +31,20 @@ export function ComparisonChart() {
         hint="Simulated 24h energy profile"
         right={
           <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest">
-            <Toggle pressed={showComfort} onPressedChange={setShowComfort} className="h-7 px-2 text-[10px]">Comfort violations</Toggle>
-            <Toggle pressed={showCarbon} onPressedChange={setShowCarbon} className="h-7 px-2 text-[10px]">Grid carbon</Toggle>
+            <Toggle
+              pressed={showComfort}
+              onPressedChange={setShowComfort}
+              className="h-7 px-2 text-[10px]"
+            >
+              Comfort violations
+            </Toggle>
+            <Toggle
+              pressed={showCarbon}
+              onPressedChange={setShowCarbon}
+              className="h-7 px-2 text-[10px]"
+            >
+              Grid carbon
+            </Toggle>
             <div className="mono ml-3 rounded border border-ok/40 bg-ok/10 px-2 py-1 text-ok">
               −{savings.toFixed(1)}% energy
             </div>
@@ -53,14 +65,49 @@ export function ComparisonChart() {
               </linearGradient>
             </defs>
             <CartesianGrid stroke="var(--grid-line)" strokeDasharray="2 4" />
-            <XAxis dataKey="t" tickFormatter={(t) => `${t}:00`} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} interval={5} />
+            <XAxis
+              dataKey="t"
+              tickFormatter={(t) => `${t}:00`}
+              tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+              interval={5}
+            />
             <YAxis tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} unit=" kWh" />
-            <Tooltip contentStyle={{ background: "var(--panel-2)", border: "1px solid var(--border)", fontSize: 11 }} labelFormatter={(t) => `${t}:00`} />
+            <Tooltip
+              contentStyle={{
+                background: "var(--panel-2)",
+                border: "1px solid var(--border)",
+                fontSize: 11,
+              }}
+              labelFormatter={(t) => `${t}:00`}
+            />
             <Legend wrapperStyle={{ fontSize: 11 }} />
-            <Area type="monotone" dataKey="baseline" name="Baseline (rule-based)" stroke="var(--muted-foreground)" strokeWidth={1.5} fill="url(#baseG)" />
-            <Area type="monotone" dataKey="ai" name="AEGIS (AI-optimized)" stroke="var(--ai)" strokeWidth={2} fill="url(#aiG)" />
+            <Area
+              type="monotone"
+              dataKey="baseline"
+              name="Baseline (rule-based)"
+              stroke="var(--muted-foreground)"
+              strokeWidth={1.5}
+              fill="url(#baseG)"
+            />
+            <Area
+              type="monotone"
+              dataKey="ai"
+              name="AEGIS (AI-optimized)"
+              stroke="var(--ai)"
+              strokeWidth={2}
+              fill="url(#aiG)"
+            />
             {showCarbon && (
-              <Line yAxisId={0} type="monotone" dataKey="carbon" name="Grid gCO₂/kWh" stroke="var(--carbon)" strokeWidth={1} dot={false} strokeDasharray="3 3" />
+              <Line
+                yAxisId={0}
+                type="monotone"
+                dataKey="carbon"
+                name="Grid gCO₂/kWh"
+                stroke="var(--carbon)"
+                strokeWidth={1}
+                dot={false}
+                strokeDasharray="3 3"
+              />
             )}
             {showComfort &&
               data

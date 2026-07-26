@@ -30,11 +30,18 @@ runs, not one:
   `GROQ_API_KEY` configured for the benchmark run), every agent call falls back to
   `hold` by design, so this run comes out numerically equal to the baseline (0%
   saved) — the safety fallback working correctly, not a shortfall being hidden.
-- **with-agent-heuristics** — the headline 3.5% energy / 3.7% CO₂ / improved-comfort
-  numbers, using the exact same real Supervisor/Safety/tier-dispatch code with
-  deterministic stand-ins for the three LLM agents (a full week of real Groq calls at
-  this cadence is ≈14,000 requests — the stand-ins are a documented, physics-grounded
-  proxy for "what a working LLM should produce," not a fabricated result).
+- **with-agent-heuristics** — the headline numbers, using the exact same real
+  Supervisor/Safety/tier-dispatch code with deterministic stand-ins for the three LLM
+  agents (a full week of real Groq calls at this cadence is ≈14,000 requests — the
+  stand-ins are a documented, physics-grounded proxy for "what a working LLM should
+  produce," not a fabricated result). This is a genuine tradeoff, not a clean win: under
+  the default Balanced policy, AEGIS uses ~1.9% *more* energy than the rule-based
+  baseline while cutting occupied-comfort violations by ~48% — it spends a little energy
+  to fix a baseline that was badly violating comfort. Only the Max Savings preset
+  (energy weighted 55%) flips to a real energy win (+13.1%), and it does so by giving up
+  the comfort improvement entirely (±0%). See `savings_dashboard.html` for all three
+  presets side by side — the tunable tradeoff responding to policy weights is the point,
+  not any single flattering number.
 
 Both the dashboard and the architecture doc surface this distinction explicitly
 rather than only presenting the flattering number. If you record the demo video with

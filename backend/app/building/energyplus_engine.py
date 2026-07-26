@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 
 from app.building import weather
 from app.building.mcp_cosim_client import McpCosimClient
-from app.building.rc_thermal import RCThermalEngine, pmv_estimate
+from app.building.rc_thermal import RCThermalEngine
 from app.building.schemas import (
     EnergyMeterReading,
     SetpointCommand,

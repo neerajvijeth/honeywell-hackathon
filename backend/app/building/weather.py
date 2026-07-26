@@ -1,8 +1,8 @@
 """Deterministic synthetic weather + grid-carbon-intensity drivers.
 
-No real EPW file / live carbon API is wired in (see app/building/energyplus_probe.py
-for why we're in RC-thermal mode). Instead this models a subtropical climate
-(diurnal + mild seasonal cycle) and a solar-heavy grid's carbon curve
+Grid carbon intensity isn't an EnergyPlus quantity, so it always comes from
+here regardless of which physics engine is active. This models a subtropical
+climate (diurnal + mild seasonal cycle) and a solar-heavy grid's carbon curve
 (midday dip, evening peak) with deterministic hash-based jitter so that
 repeated calls for the same minute bucket are reproducible — required by
 Step 8's counterfactual replay, which re-simulates the same window twice

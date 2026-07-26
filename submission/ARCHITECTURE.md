@@ -114,6 +114,17 @@ The physics side is genuinely **MCP** — `backend/vendor/EnergyPlus-MCP` is an 
 
 **Two independent tool-calling/MCP surfaces, one closed loop:** the agent's own Groq tool-calling decides *what* to do; the EnergyPlus MCP protocol is *how* that decision physically reaches the simulated building and *how* the next tick's sensor feedback comes back. Neither is aware of the other's existence — `EnergyPlusEngine` and `propose_combined()` never call each other directly, they're composed by `orchestration/tiers.py`.
 
+### 3c. Provider choice: Groq (default) vs. local Ollama
+
+Every LLM call in AEGIS — the combined agent proposal (§3a), the Supervisor's phrasing, and NL command parsing — is routed through `app.config.LLM_PROVIDER`, a **hard switch** between two backends (`app/agents/llm_client.py`), not an automatic fallback chain (a Groq-then-local cascade was tried and removed: routing multiple zones' fallback traffic at one local Ollama instance with no app-side concurrency limit caused ~79% client-side timeouts):
+
+- **`groq`** (this submission's default) — OpenAI-style forced tool-calling against Groq's cloud API. Best decision quality, sub-second latency, subject to Groq's per-key rate limits (mitigated by the key-pool rotation in §3a/§4).
+- **`ollama`** — a fully local model served by [Ollama](https://ollama.com), using JSON-schema-constrained generation (`format`) via Ollama's native `/api/chat` rather than tool-calling — tool-calling was tested against small local models (qwen2.5 3B/7B) and found unreliable, with the model inventing argument keys outside the defined schema. Zero API cost, zero external rate limit, no data leaves the machine; concurrency is bounded app-side (`OLLAMA_MAX_CONCURRENT_CALLS`, an `asyncio.Semaphore` in `llm_client.py`) and AI is scoped to an explicit zone allowlist (`AI_ENABLED_ZONE_IDS`) to bound local-compute load.
+
+**Why this submission runs on Groq:** not an architectural requirement — a real hardware constraint of the machine this was built and demoed on. The local path is fully implemented and tested, but a small model on modest consumer hardware is genuinely slower: `qwen2.5:3b` (the default local model, chosen specifically for its small footprint) measured at 15–24s per structured call on an 8GB Apple M2, versus Groq's sub-second response. `LOCAL_LLM_TIMEOUT_SECONDS` (default 45s) reflects that measurement directly rather than an optimistic guess — still trivial against the control loop's 900s real-time decision cadence, but not something to demo live against a rate-limited stopwatch.
+
+**The production model itself is portable, not Groq-locked.** The reasoning agents and Supervisor phrasing use `llama-3.1-8b-instant` (Meta's open-weight Llama 3.1 8B Instruct, served by Groq's inference infrastructure); NL command parsing uses `openai/gpt-oss-20b` (OpenAI's open-weight gpt-oss-20b). Both are downloadable and runnable entirely locally via Ollama on a machine with sufficient RAM/GPU headroom — `ollama pull llama3.1:8b` or `ollama pull gpt-oss:20b`, then `OLLAMA_MODEL=llama3.1:8b` (etc.) in place of the default `qwen2.5:3b`. A locally-pulled model is typically a quantized build of the same base weights, not a byte-identical reproduction of Groq's own hosted inference, so expect similar rather than guaranteed-identical judgment quality. Full switch-over instructions are in the top-level [`README.md`](../README.md#running-fully-local-groq-vs-a-local-ollama-model).
+
 ---
 
 ## 4. Self-correction loops
@@ -193,6 +204,7 @@ GROQ_API_KEY="" python scripts/export_optimized_idf.py  # regenerates the AEGIS-
 # Live system, real EnergyPlus
 backend/scripts/start_cosim.sh                        # brings up the EnergyPlus MCP co-sim container
 LLM_PROVIDER=groq uvicorn app.main:app --port 8000    # PHYSICS_MODE=energyplus is the default
+# or LLM_PROVIDER=ollama for a fully local run with no Groq key at all — see §3c
 
 # Frontend
 npm run dev

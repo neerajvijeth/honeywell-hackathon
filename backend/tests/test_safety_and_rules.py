@@ -1,9 +1,7 @@
 """Step 4 acceptance tests: SafetyValidator + RuleBasedController work in
 total isolation from the LLM layer, run fast, and are correct."""
 import inspect
-import time
 
-import pytest
 from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, create_engine
 

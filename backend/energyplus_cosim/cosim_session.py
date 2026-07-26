@@ -17,7 +17,6 @@ Robustness (the 30%-weighted criterion) is the priority here:
 import logging
 import os
 import threading
-import time
 
 logger = logging.getLogger("aegis.cosim")
 
@@ -165,7 +164,6 @@ class CoSimSession:
         # Fallback when the IDF has no ZoneAirContaminantBalance: a simple
         # steady-state mass-balance proxy from live occupancy, same shape as
         # the RC model's, so AEGIS's CO2 safety checks behave consistently.
-        cap = max(self.zone_capacity.get(ep_zone, 1), 1)
         area = max(self.zone_area.get(ep_zone, 50.0), 10.0)
         gain_per_occ = 3000.0 / area
         return OUTDOOR_CO2_PPM + occ * gain_per_occ

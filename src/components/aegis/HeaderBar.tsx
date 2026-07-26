@@ -9,7 +9,17 @@ function formatInr(v: number): string {
   return `${sign}₹${Math.round(Math.abs(v)).toLocaleString("en-IN")}`;
 }
 
-function Ticker({ label, value, unit, fmt }: { label: string; value: number; unit: string; fmt?: (v: number) => string }) {
+function Ticker({
+  label,
+  value,
+  unit,
+  fmt,
+}: {
+  label: string;
+  value: number;
+  unit: string;
+  fmt?: (v: number) => string;
+}) {
   const flash = useFlash(Math.floor(value * 10));
   return (
     <div className="flex flex-col items-end min-w-[120px]">
@@ -44,8 +54,13 @@ export function HeaderBar() {
         </div>
 
         <div className="flex items-center gap-2 rounded-full border border-ok/40 bg-ok/10 px-3 py-1">
-          <span className="status-dot pulse-dot text-ok" style={{ color: "var(--ok)", backgroundColor: "var(--ok)" }} />
-          <span className="text-[11px] font-medium uppercase tracking-widest text-ok">Autonomous Mode Active</span>
+          <span
+            className="status-dot pulse-dot text-ok"
+            style={{ color: "var(--ok)", backgroundColor: "var(--ok)" }}
+          />
+          <span className="text-[11px] font-medium uppercase tracking-widest text-ok">
+            Autonomous Mode Active
+          </span>
         </div>
 
         <div className="ml-auto flex items-center gap-8">
@@ -53,8 +68,12 @@ export function HeaderBar() {
           <Ticker label="Cost saved" value={metrics.costSaved} unit="" fmt={formatInr} />
           <Ticker label="CO₂ avoided" value={metrics.co2Avoided} unit="kg" />
           <div className="flex flex-col items-end border-l border-border pl-6">
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">Simulated time</span>
-            <span className="mono text-xs">{simTimeMs != null ? formatSimTime(simTimeMs) : "—"}</span>
+            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              Simulated time
+            </span>
+            <span className="mono text-xs">
+              {simTimeMs != null ? formatSimTime(simTimeMs) : "—"}
+            </span>
           </div>
         </div>
       </div>

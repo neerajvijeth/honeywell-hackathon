@@ -8,7 +8,7 @@ import time
 from collections import defaultdict, deque
 
 from app.building.schemas import ZoneDynamicState
-from app.building.zone_defs import THERMAL_PARAMS, OUTDOOR_CO2_PPM, ZoneStatic
+from app.building.zone_defs import OUTDOOR_CO2_PPM, ZoneStatic
 from app.domain import ProposedAction, ValidationResult
 from app.models import SafetyLimits
 

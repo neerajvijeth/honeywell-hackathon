@@ -10,7 +10,7 @@ rejection, not a hardcoded regex match."""
 import logging
 import re
 
-from app.agents.llm_client import LLMCallFailed, call_structured, call_structured_local
+from app.agents.llm_client import call_structured, call_structured_local
 from app.commands.schemas import COMMAND_INTENT_TOOL_SCHEMA, CommandIntent
 from app.config import GROQ_MODEL_FAST, LLM_PROVIDER, OLLAMA_MODEL
 

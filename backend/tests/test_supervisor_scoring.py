@@ -8,7 +8,6 @@ from sqlmodel import Session, create_engine
 
 from app.agents.schemas import AgentProposal
 from app.agents.supervisor import (
-    PEAK_HOURS,
     SupervisorAgent,
     electricity_price_per_kwh,
     proposal_to_action,

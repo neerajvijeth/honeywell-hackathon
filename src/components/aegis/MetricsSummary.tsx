@@ -4,7 +4,14 @@ import { ResponsiveContainer, LineChart, Line } from "recharts";
 import { Activity, Battery, Leaf, Cpu, UserCog, Timer } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-function Card({ label, value, unit, spark, icon: Icon, tone = "ai" }: {
+function Card({
+  label,
+  value,
+  unit,
+  spark,
+  icon: Icon,
+  tone = "ai",
+}: {
   label: string;
   value: string;
   unit?: string;
@@ -20,7 +27,9 @@ function Card({ label, value, unit, spark, icon: Icon, tone = "ai" }: {
         <span className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</span>
         <Icon className="h-3.5 w-3.5" style={{ color }} />
       </div>
-      <div className={`mono mt-2 truncate text-2xl font-light transition-colors ${flash ? "tick-flash" : ""}`}>
+      <div
+        className={`mono mt-2 truncate text-2xl font-light transition-colors ${flash ? "tick-flash" : ""}`}
+      >
         {value}
         {unit && <span className="ml-1 text-xs text-muted-foreground">{unit}</span>}
       </div>
@@ -41,12 +50,52 @@ export function MetricsSummary() {
     <section className="panel p-5">
       <SectionHeader title="Today's Metrics" hint="Rolling since 00:00 IST" />
       <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Card label="Energy Saved" value={m.energySavedPct.toFixed(1)} unit="%" spark={m.spark} icon={Battery} tone="ok" />
-        <Card label="Comfort Score" value={m.comfortScorePct.toFixed(1)} unit="%" spark={m.spark.map((v) => 100 - (v - 30))} icon={Activity} tone="comfort" />
-        <Card label="Carbon Reduced" value={m.carbonReducedKg.toFixed(1)} unit="kg" spark={m.spark.map((v) => v * 0.4)} icon={Leaf} tone="carbon" />
-        <Card label="Autonomous Decisions" value={m.autonomousDecisions.toString()} spark={m.spark.map((v) => v * 1.2)} icon={Cpu} tone="ai" />
-        <Card label="Human Overrides" value={m.humanOverrides.toString()} spark={m.spark.map(() => 2)} icon={UserCog} tone="warn" />
-        <Card label="Avg Response" value={m.avgResponseMs.toFixed(0)} unit="ms" spark={m.spark.map((v) => v * 4 + 100)} icon={Timer} tone="energy" />
+        <Card
+          label="Energy Saved"
+          value={m.energySavedPct.toFixed(1)}
+          unit="%"
+          spark={m.spark}
+          icon={Battery}
+          tone="ok"
+        />
+        <Card
+          label="Comfort Score"
+          value={m.comfortScorePct.toFixed(1)}
+          unit="%"
+          spark={m.spark.map((v) => 100 - (v - 30))}
+          icon={Activity}
+          tone="comfort"
+        />
+        <Card
+          label="Carbon Reduced"
+          value={m.carbonReducedKg.toFixed(1)}
+          unit="kg"
+          spark={m.spark.map((v) => v * 0.4)}
+          icon={Leaf}
+          tone="carbon"
+        />
+        <Card
+          label="Autonomous Decisions"
+          value={m.autonomousDecisions.toString()}
+          spark={m.spark.map((v) => v * 1.2)}
+          icon={Cpu}
+          tone="ai"
+        />
+        <Card
+          label="Human Overrides"
+          value={m.humanOverrides.toString()}
+          spark={m.spark.map(() => 2)}
+          icon={UserCog}
+          tone="warn"
+        />
+        <Card
+          label="Avg Response"
+          value={m.avgResponseMs.toFixed(0)}
+          unit="ms"
+          spark={m.spark.map((v) => v * 4 + 100)}
+          icon={Timer}
+          tone="energy"
+        />
       </div>
     </section>
   );

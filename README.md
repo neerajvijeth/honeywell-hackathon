@@ -1,5 +1,7 @@
 # AEGIS — Autonomous EnergyPlus Governance & Intelligence System
 
+> 📁 **Project demo video, presentation (PPT), and architecture document:** [Google Drive folder](https://drive.google.com/drive/folders/11-A_V8vxAOLrvm7HLJuNZ84L2lL0M6UF?usp=sharing)
+
 **A live, closed-loop building-energy PoC: real EnergyPlus co-simulation, driven by an open-source LLM agent layer over the Model Context Protocol, closing the loop from live sensor feedback to a real setpoint written back into the running simulation.**
 
 Built for the Honeywell Hackathon. Full submission package — architecture document, quantitative savings dashboard, video shot script, and presentation deck — lives in [`submission/`](submission/).

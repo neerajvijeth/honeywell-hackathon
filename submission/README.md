@@ -11,6 +11,7 @@ models was modified to produce it.
 | 3 | Quantitative savings dashboard / data export | ✅ Built this pass | [`savings_dashboard.html`](savings_dashboard.html) — static, self-contained visual export, built from the real numbers in `backend/benchmark_summary.json` (energy, CO₂, and occupant-comfort comparison, baseline vs. AEGIS, over a 7-simulated-day benchmark). |
 | 4 | System architecture document | ✅ Built this pass | [`ARCHITECTURE.md`](ARCHITECTURE.md) — tool-calling architecture, prompt-engineering strategy, latency management, and how long simulation state is kept out of prompts, with diagrams. |
 | 5 | PoC demonstration video (≤ 3 min) | ⚠️ **Needs you to record** | [`VIDEO_SCRIPT.md`](VIDEO_SCRIPT.md) — shot-by-shot script against the actual running UI, with a pre-recording checklist. Recording, narrating, and exporting a video is outside what I can do myself; the script is built so it can be filmed directly with no further staging. |
+| 6 | Results + architecture, as a single PDF | ✅ Built this pass | [`AEGIS_Results_and_Architecture.pdf`](AEGIS_Results_and_Architecture.pdf) — print export of the quantitative dashboard (#3) and the full architecture document (#4) combined into one file, diagrams rendered. |
 
 ## What "already complete" means for #1 and #2
 
